@@ -64,3 +64,10 @@ button{touch-action:manipulation}
 .world-label.shelf-slot{min-width:40px}
 .world-label.edge-left::before{content:'← ';position:static;inset:auto}
 }
+/* 0.8.2 (GREV round 2): first-visit guide tip, cross-tab recovery, Hint button, hinted label. */
+#guideTip,#conflictNotice{position:absolute;top:170px;left:50%;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:8px;background:#fff9e8f2;border:1px solid #fff;border-radius:18px;padding:8px 8px 8px 16px;box-shadow:0 8px 30px #70572c22;font-size:13px;color:#203e35;max-width:94vw}
+#guideTip button,#conflictNotice button{min-height:44px;border-radius:14px;padding:0 14px;font-size:13px;font-weight:800;background:#294f3e;color:#fff;flex-shrink:0}
+.hint-button{margin-left:4px;flex-shrink:0;min-height:34px;border-radius:14px;padding:0 12px;background:#f6dcad;color:#4f3a1c;font-size:12px;font-weight:800;border:1px solid #e7c98f}
+.world-label.hinted{box-shadow:0 0 0 3px #f2c94c,0 3px 15px #26462c19}
+@media(max-width:700px){#guideTip,#conflictNotice{top:200px;font-size:12px;padding-left:12px}}
+@media(pointer:coarse){.hint-button{min-height:44px;min-width:44px}}

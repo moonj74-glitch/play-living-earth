@@ -1,10 +1,10 @@
-import {part,ball,box,cylinder,stick,ring,material,creature,explorer,tree,flower} from './creatures.js?v=0.8.1';
-import {routeTo} from './navigation.js?v=0.8.1';
-import {CATALOG,SHELVES,SLOTS_PER_WALL} from './collection.js?v=0.8.1';
-import {extraPlaces,buildExpansion} from './expansion.js?v=0.8.1';
-import {REGIONS,constrainPosition} from './regions.js?v=0.8.1';
-import {fieldPlaces,FieldWorkshop} from './workshop.js?v=0.8.1';
-import {biomePlaces} from './biomes.js?v=0.8.1';
+import {part,ball,box,cylinder,stick,ring,material,creature,explorer,tree,flower} from './creatures.js?v=0.8.2';
+import {routeTo} from './navigation.js?v=0.8.2';
+import {CATALOG,SHELVES,SLOTS_PER_WALL} from './collection.js?v=0.8.2';
+import {extraPlaces,buildExpansion} from './expansion.js?v=0.8.2';
+import {REGIONS,constrainPosition} from './regions.js?v=0.8.2';
+import {fieldPlaces,FieldWorkshop} from './workshop.js?v=0.8.2';
+import {biomePlaces} from './biomes.js?v=0.8.2';
 const T=window.THREE;
 export const places=[
  {id:'commons',name:'The Commons',number:'01',pos:[0,9],title:'Small acts.\nWild discoveries.',description:'Find a creature. Lend a hand.\nBring a little wonder home.'},
@@ -28,9 +28,17 @@ export class EarthWorld{
  // The device's Reduce motion setting counts as well as the in-game toggle.
  this.motionQuery=window.matchMedia?.('(prefers-reduced-motion: reduce)');this.systemReduced=!!this.motionQuery?.matches;this.motionQuery?.addEventListener?.('change',e=>this.systemReduced=e.matches);
  this.scene.add(new T.HemisphereLight('#fff4d8','#7a956d',2.5));const sun=new T.DirectionalLight('#fff0cf',3.1);sun.position.set(-12,28,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-30;sun.shadow.camera.right=30;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;sun.shadow.camera.far=75;sun.shadow.normalBias=.045;sun.shadow.bias=-.0003;this.scene.add(sun);
- this.region='park';this.park=new T.Group();this.regions={park:this.park};for(const id in REGIONS)if(id!=='park')this.regions[id]=new T.Group();this.room=new T.Group();this.room.visible=false;this.scene.add(...Object.values(this.regions),this.room);this.buildPark();this.buildRoom();this.player=explorer();this.park.add(this.player);this.workshop=new FieldWorkshop(this,{path,board:textBoard,sign});this.restorePosition();this.bind();this.resize();this.sync();this.frame=requestAnimationFrame(()=>this.tick());
+ this.region='park';this.park=new T.Group();this.regions={park:this.park};for(const id in REGIONS)if(id!=='park')this.regions[id]=new T.Group();this.room=new T.Group();this.room.visible=false;this.scene.add(...Object.values(this.regions),this.room);this.buildPark();this.buildRoom();this.player=explorer();this.park.add(this.player);this.workshop=new FieldWorkshop(this,{path,board:textBoard,sign});this.buildGuide();this.restorePosition();this.bind();this.resize();this.sync();this.frame=requestAnimationFrame(()=>this.tick());
  }
  has(zone,step){return this.events.done(zone)||this.events.steps(zone).includes(step);}
+ // First-visit guide and Hint (0.8.2): soft glowing dots along the walking route and a ring at the target. Nothing here is saved.
+ buildGuide(){const g=new T.Group();g.visible=false;this.scene.add(g);const dotGeo=new T.CircleGeometry(.16,14);this.guideDots=[];for(let i=0;i<26;i++){const d=new T.Mesh(dotGeo,new T.MeshBasicMaterial({color:'#fff3c4',transparent:true,opacity:.8,depthWrite:false}));d.rotation.x=-Math.PI/2;d.renderOrder=2;g.add(d);this.guideDots.push(d);}this.guideRing=new T.Mesh(new T.RingGeometry(1.05,1.3,40),new T.MeshBasicMaterial({color:'#ffe08a',transparent:true,opacity:.85,depthWrite:false,side:T.DoubleSide}));this.guideRing.rotation.x=-Math.PI/2;this.guideRing.renderOrder=2;g.add(this.guideRing);this.guideGroup=g;this.onboardId=null;this.hintTarget=null;this.hintUntil=0;this.guideRoute=null;this.guideFor=null;this.guideTargetNow=null;}
+ // Hint: the nearest active object of the current activity, else the nearest other activity, else a route sign.
+ hint(zone,seconds=3.5){if(this.inside||this.paused||this.workshop?.busy)return null;const here=this.objects.filter(o=>o.region===this.region&&o.active()),dist=o=>Math.hypot(o.position.x-this.playerPos.x,o.position.z-this.playerPos.z),near=list=>list.sort((a,b)=>dist(a)-dist(b))[0]||null;const o=near(here.filter(o=>o.zone===zone))||near(here.filter(o=>!['travel','commons'].includes(o.zone)))||near(here.filter(o=>o.zone==='travel'));if(o){this.hintTarget=o;this.hintUntil=this.time+seconds;this.guideRoute=null;}return o;}
+ updateGuide(motion){if(this.hintTarget&&!(this.time<this.hintUntil&&this.hintTarget.region===this.region&&this.hintTarget.active()))this.hintTarget=null;const hint=this.hintTarget,o=hint||(this.onboardId?this.objects.find(x=>x.id===this.onboardId&&x.region===this.region&&x.active()):null),g=this.guideGroup;this.guideTargetNow=o||null;g.visible=!!o&&!this.inside&&!this.paused;if(!g.visible){this.guideRoute=null;return;}
+ const px=this.playerPos.x,pz=this.playerPos.z;if(!this.guideRoute||this.guideFor!==o||!hint&&this.time-this.guideAt>.8&&Math.hypot(px-this.guideFrom.x,pz-this.guideFrom.z)>.75){const r=routeTo(this.playerPos,o.position,this.region);this.guideFor=o;this.guideAt=this.time;this.guideFrom={x:px,z:pz};this.guideRoute=[{x:px,z:pz},...(r.length?r:[{x:o.position.x,z:o.position.z}])];}
+ const pts=this.guideRoute;let used=0,carry=.9;for(let i=1;i<pts.length&&used<this.guideDots.length;i++){const a=pts[i-1],b=pts[i],len=Math.hypot(b.x-a.x,b.z-a.z),stop=i===pts.length-1?len-1.1:len;let s=carry;for(;s<=stop&&used<this.guideDots.length;s+=.85){const k=s/len,dot=this.guideDots[used++];dot.visible=true;dot.position.set(a.x+(b.x-a.x)*k,.14,a.z+(b.z-a.z)*k);dot.material.opacity=motion?.45+.4*(.5+.5*Math.sin(this.time*4-used*.6)):.75;}carry=s-len;}for(let i=used;i<this.guideDots.length;i++)this.guideDots[i].visible=false;
+ const ring=this.guideRing,pulse=motion?1+.12*Math.sin(this.time*3.2):1;ring.visible=!!hint||Math.hypot(o.position.x-px,o.position.z-pz)<6;ring.position.set(o.position.x,.15,o.position.z);ring.scale.set(pulse,pulse,pulse);}
  addObject({id,zone,name,x,z,y=0,mesh,active=()=>true,act,range=2.1,region='park'}){const o={id,zone,name,region,position:new T.Vector3(x,y,z),mesh,active,act,range};if(mesh){mesh.position.set(x,y,z);this.regions[region].add(mesh);}const label=document.createElement('button');label.type='button';label.className='world-label';label.textContent=name;label.setAttribute('aria-label',name);label.addEventListener('click',()=>this.approach(o));document.getElementById('worldLabels').append(label);o.label=label;this.objects.push(o);return o;}
  rewardObject(zone,x,z,region='park'){const g=new T.Group();const d=creature(dollTypes[zone],{doll:true,scale:.85,variant:CATALOG[zone].variant});g.add(d);const pedestal=cylinder(g,'#fff0ca',[0,-.14,0],[.70,.13,.70]);ring(g,'#f0c576',.9,.045,-.17);const o=this.addObject({id:'reward-'+zone,zone,region,name:'Collect '+dollNames[zone],x,z,y:.4,mesh:g,active:()=>this.events.done(zone)&&!this.events.collected(zone),act:()=>this.events.collect(zone)});o.label.classList.add('collect');this.visuals.push(()=>{g.visible=o.active();g.position.y=.4+Math.sin(this.time*2.4)*.12;g.rotation.y=this.time*.5;d.userData.animate?.(this.time,this.reduced?0:1);});}
  buildPark(){
@@ -126,13 +134,13 @@ export class EarthWorld{
  if(this.workshop.busy){sx=0;sy=0;this.destination=null;this.route=[];}let target=new T.Vector3();if(sx||sy){target.set(sx,0,sy).applyAxisAngle(new T.Vector3(0,1,0),Math.PI/4);if(target.length()>1)target.normalize();target.multiplyScalar(4.9);}else if(this.destination){target.subVectors(this.destination,this.playerPos);target.y=0;const dist=target.length();if(dist<.18){this.destination=this.route.shift()||null;target.set(0,0,0);}else target.normalize().multiplyScalar(Math.min(5,dist*4));}
  this.velocity.lerp(target,1-Math.exp(-dt*10));this.playerPos.addScaledVector(this.velocity,dt);constrainPosition(this.region,this.playerPos);
  if(this.velocity.length()>.15){const angle=Math.atan2(-this.velocity.x,-this.velocity.z);this.player.rotation.y+=Math.atan2(Math.sin(angle-this.player.rotation.y),Math.cos(angle-this.player.rotation.y))*(1-Math.exp(-dt*12));}
- this.player.position.x=this.playerPos.x;this.player.position.z=this.playerPos.z;this.player.userData.animate(this.time,this.velocity.length()>.3);if(this.reduced)this.player.position.y=0;
+ this.player.position.x=this.playerPos.x;this.player.position.z=this.playerPos.z;this.player.userData.animate(this.time,this.velocity.length()>.3,motion);if(this.reduced)this.player.position.y=0;
  if(this.pending&&this.pending.active()&&Math.hypot(this.pending.position.x-this.playerPos.x,this.pending.position.z-this.playerPos.z)<this.pending.range*.85)this.activate(this.pending);
  if(this.region==='park'&&this.careWatching>0){if(Math.hypot(this.playerPos.x-17,this.playerPos.z-11.8)<3.5){this.careWatching-=dt;if(this.careWatching<=0)this.events.action('comfort','quiet-watch');}}
  if(this.region==='park'&&this.watch&&!this.has('meadow','observe')){const d=Math.hypot(this.butterfly.position.x-this.playerPos.x,this.butterfly.position.z-this.playerPos.z);this.observing=T.MathUtils.clamp(this.observing+dt*(d<3?1:-.7),0,2);this.events.observe(this.observing/2);if(this.observing>=2){this.watch=false;this.events.action('meadow','observe');}}
  this.events.state().position={region:this.region,x:this.playerPos.x,z:this.playerPos.z};this.updatePlace();}
  this.workshop.update(dt);
- this.animals.forEach(a=>a.userData.animate?.(this.time,motion));this.visuals.forEach(fn=>fn());this.dollMeshes.forEach(a=>a.userData.animate?.(this.time,motion));
+ this.animals.forEach(a=>a.userData.animate?.(this.time,motion));this.visuals.forEach(fn=>fn());this.dollMeshes.forEach(a=>a.userData.animate?.(this.time,motion));this.updateGuide(motion);
  if(this.inside){const mobile=this.width<700,fit=Math.max(14.3,13.5/(2*Math.tan(Math.PI*42/360)*this.camera.aspect));this.camera.position.set(mobile?0:1.1,mobile?4.3:4.1,fit-1.7);this.camera.lookAt(0,3.35,-1.7);}else{this.camTarget.lerp(this.playerPos,this.reduced?1:1-Math.exp(-dt*5.5));const ratio=this.width/this.height,zoom=this.zoom*(ratio<.8?1.25:1);this.camera.position.copy(this.camTarget).add(new T.Vector3(zoom*.65,zoom*.85,zoom*.78));this.camera.lookAt(this.camTarget.x,this.camTarget.y+1.2,this.camTarget.z);}
  this.camera.updateMatrixWorld();this.updateLabels();this.renderer.render(this.scene,this.camera);this.frame=requestAnimationFrame(()=>this.tick());
  }
@@ -147,7 +155,7 @@ export class EarthWorld{
  updateLabels(){this.nearest=null;let nearDist=Infinity;const active=[];for(const o of this.objects){const available=!this.inside&&!this.paused&&!this.workshop.busy&&o.region===this.region&&o.active();if(!available){o.label.hidden=true;continue;}const d=Math.hypot(o.position.x-this.playerPos.x,o.position.z-this.playerPos.z);if(d<o.range&&d<nearDist){nearDist=d;this.nearest=o;}if(d<(o.zone==='travel'?14:8.3))active.push({o,d});else o.label.hidden=true;}
  // At most three world labels are visible; the scene carries navigation.
  // Route signs to another map section stay labelled from farther away and do not use one of the three nearby slots.
- let shown=0;active.sort((a,b)=>a.d-b.d).forEach(({o})=>{if(o.zone!=='travel'&&shown++>2){o.label.hidden=true;return;}this.project(o.position.clone().add(new T.Vector3(0,1.8,0)),o.label,true,o.zone==='travel');o.label.classList.toggle('active',o===this.nearest);});
+ let shown=0;active.sort((a,b)=>a.d-b.d).forEach(({o})=>{if(o.zone!=='travel'&&shown++>2){o.label.hidden=true;return;}this.project(o.position.clone().add(new T.Vector3(0,1.8,0)),o.label,true,o.zone==='travel');o.label.classList.toggle('active',o===this.nearest);o.label.classList.toggle('hinted',o===this.guideTargetNow);});
  for(const s of this.labels){if(!this.inside||this.paused||!this.events.selected()){s.label.hidden=true;continue;}const id=this.events.state().placements[this.wallIndex()*SLOTS_PER_WALL+s.slot];const glyph=id?'↔':'＋',aria='Place doll in shelf space '+(s.slot+1);if(s.label.textContent!==glyph)s.label.textContent=glyph;if(s.label.getAttribute('aria-label')!==aria)s.label.setAttribute('aria-label',aria);this.project(s.position,s.label);}
  this.events.nearest(this.inside?null:this.nearest);
  }

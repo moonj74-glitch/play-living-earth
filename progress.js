@@ -1,6 +1,6 @@
-import {IDS,SHELVES,SLOTS_PER_WALL,CATALOG,unlockedShelves,canPlace} from './collection.js?v=0.8.1';
-import {validPoint,REGIONS} from './regions.js?v=0.8.1';
-import {TOOL_NAMES} from './tools.js?v=0.8.1';
+import {IDS,SHELVES,SLOTS_PER_WALL,CATALOG,unlockedShelves,canPlace} from './collection.js?v=0.8.2';
+import {validPoint,REGIONS} from './regions.js?v=0.8.2';
+import {TOOL_NAMES} from './tools.js?v=0.8.2';
 export {IDS};
 export const SAVE_KEY='living-earth-regions-v5';
 export const V4_KEY='living-earth-tools-v4';
@@ -28,7 +28,8 @@ export function validateSave(raw){
  if(raw.rotations!==undefined&&(raw.rotations===null||typeof raw.rotations!=='object'||Array.isArray(raw.rotations)))throw Error('This backup has invalid doll rotations.');
  for(const [id,n] of Object.entries(raw.rotations||{})){if(!s.dolls.includes(id)||!Number.isFinite(n)||Math.abs(n)>Math.PI*200)throw Error('This backup has invalid doll rotations.');s.rotations[id]=n;}
  if(raw.settings!==undefined&&(raw.settings===null||typeof raw.settings!=='object'||Array.isArray(raw.settings)))throw Error('This backup has invalid settings.');
- for(const key of ['sound','reducedMotion']){if(raw.settings&&key in raw.settings&&typeof raw.settings[key]!=='boolean')throw Error('This backup has invalid settings.');if(raw.settings&&key in raw.settings)s.settings[key]=raw.settings[key];}
+ // onboarded and celebrateSeen are optional additive flags (0.8.2); older saves simply lack them.
+ for(const key of ['sound','reducedMotion','onboarded','celebrateSeen']){if(raw.settings&&key in raw.settings&&typeof raw.settings[key]!=='boolean')throw Error('This backup has invalid settings.');if(raw.settings&&key in raw.settings)s.settings[key]=raw.settings[key];}
  if(raw.version>=3&&raw.wall!==undefined){if(typeof raw.wall!=='string'||!unlockedShelves(s).includes(raw.wall))throw Error('This backup has an invalid display wall.');s.wall=raw.wall;}
  if(raw.version>=4){s.tools=uniqueList(raw.tools,raw.version===4?['shovel','wateringcan']:Object.keys(TOOL_NAMES),'tools');if(raw.equipped!==null&&!s.tools.includes(raw.equipped))throw Error('The equipped tool is not owned.');s.equipped=raw.equipped;const p=raw.position,regions=raw.version===4?['park','wetland']:Object.keys(REGIONS);if(!p||!regions.includes(p.region)||!validPoint(p.region,p.x,p.z))throw Error('Invalid saved region or position.');s.position={region:p.region,x:p.x,z:p.z};const b=raw.barrow;if(!b||!regions.includes(b.region)||!validPoint(b.region,b.x,b.z,3)||!['empty','compost'].includes(b.load)||typeof b.attached!=='boolean'||b.attached&&(b.region!==p.region||s.equipped!==null))throw Error('Invalid wheelbarrow state.');s.barrow={region:b.region,x:b.x,z:b.z,load:b.load,attached:b.attached};}
  return s;
@@ -39,4 +40,13 @@ export function writeProgress(storage,state,{blocked=false,backup=false,expected
  if(expectedRaw!==undefined&&old!==expectedRaw){const error=Error('Another tab changed this collection. Reload or export this session before trying again.');error.code='save-conflict';throw error;}
  if(backup&&old!==null)storage.setItem(SAVE_KEY+'-previous',old);
  storage.setItem(SAVE_KEY,text);return next;}
+// One-tap recovery after another tab saved: combine both tabs' progress. Nothing earned in either tab is dropped.
+// The saved copy keeps its shelf arrangement; dolls collected only in this tab wait in the pocket.
+export function mergeProgress(mine,otherRaw){const me=validateSave(mine);if(otherRaw===null||otherRaw===undefined)return me;const out=validateSave(JSON.parse(otherRaw)),union=(a,b)=>[...a,...b.filter(x=>!a.includes(x))];
+ out.completed=union(out.completed,me.completed);out.discovered=union(out.discovered,me.discovered);for(const [id,list] of Object.entries(me.tasks))out.tasks[id]=union(out.tasks[id]||[],list);
+ for(const [id,list] of Object.entries(out.tasks))if(!out.completed.includes(id)&&ACTION_IDS[id].every(x=>list.includes(x)))out.completed.push(id);
+ out.dolls=union(out.dolls,me.dolls);for(const id of me.dolls)if(!(id in out.rotations)&&id in me.rotations)out.rotations[id]=me.rotations[id];
+ out.tools=union(out.tools,me.tools);out.equipped=me.equipped;out.position={...me.position};out.barrow={...me.barrow};
+ const theirs=out.settings;out.settings={...me.settings};for(const key of ['onboarded','celebrateSeen'])if(me.settings[key]||theirs[key])out.settings[key]=true;
+ return validateSave(out);}
 export function importProgress(storage,text,expectedRaw){if(typeof text!=='string'||text.length>100000)throw Error('Choose a Living Earth JSON backup smaller than 100 KB.');const candidate=validateSave(JSON.parse(text));writeProgress(storage,candidate,{backup:true,expectedRaw});return candidate;}
