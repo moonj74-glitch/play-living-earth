@@ -3,3 +3,64 @@
 .history-card-art{position:relative;overflow:hidden;display:block}.history-card-art svg{display:block;width:100%;height:100%;object-fit:cover}.history-card-art>small{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:3px 6px;background:#f8efd8dc;border-radius:5px;font-size:6px;color:#5d7155;margin:0}.card-detail .history-card-art svg{width:100%;height:220px}
 
 .toolbelt{position:absolute;left:32px;bottom:91px;z-index:6;background:#faf8efed;border:1px solid #fff9;border-radius:17px;padding:10px;max-width:220px;box-shadow:0 6px 24px #2c513b18}.toolbelt small{display:block;font-size:9px;font-weight:800;margin:0 4px 7px;color:#64806a}#toolChoices{display:flex;gap:4px;flex-wrap:wrap}#toolChoices button{background:#e7ecdc;border-radius:10px;padding:9px 10px;font-size:10px;min-height:34px}#toolChoices button[aria-pressed=true]{background:#ecd0a0}.in-cottage .toolbelt{display:none}@media(max-width:700px){.toolbelt{left:auto;right:16px;bottom:80px;max-width:200px;padding:7px}.toolbelt small{font-size:8px;margin-bottom:4px}#toolChoices button{padding:7px;font-size:9px;min-height:32px;white-space:nowrap}.toolbelt{max-width:calc(100vw - 150px)}#toolChoices{flex-wrap:nowrap;overflow-x:auto}.tool-where{display:none}}
+
+/* 0.8.1 readability pass (GREV P6, P7): 12 px minimum text, muted greys darkened to 4.5:1 or better on cream, 44 px touch targets. */
+button{touch-action:manipulation}
+#objective small{font-size:12px;letter-spacing:1px;color:#5b6b58}
+#objective span:not(.objective-icon){font-size:12px;color:#5b6b58}
+.world-label,.world-label.shelf-slot{font-size:12px}
+.world-label small{font-size:12px;opacity:.8}
+#mapChoices small{font-size:12px;color:#5b6b58}
+.controls-hint,.save-status,.counter{font-size:12px}
+#cardCount{font-size:12px;padding:1px 4px}
+#reward .reward-kicker{font-size:12px;color:#7a5a2e}
+#reward>span{font-size:12px;color:#5b6b58}
+#panelKicker{font-size:12px;color:#4f6b56}
+#panel p{color:#55675a}
+.photo-credit{font-size:12px!important}
+.guide-card small{font-size:12px;color:#5b6b58}
+.scientific{color:#5b6b58}
+#loading p{color:#5b6b58}
+#shelfHint{font-size:12px;color:#5b6b58}
+#pocketSummary,.doll-status{font-size:12px;color:#4f6650}
+#dollTray button,#dollTray strong{font-size:12px}
+#dollTray .pocket{color:#7a5a2e}
+.shelf-actions button,.shelf-categories button{font-size:12px}
+.collector-card>small{font-size:12px;letter-spacing:.5px;color:#6e5a33}
+.collector-card>em{font-size:12px;color:#5b6b58}
+.card-number{font-size:12px;color:#6e5a33}
+.card-era{font-size:12px;color:#6e5a33}
+.card-ownership{font-size:12px}
+.history-card-art>small{font-size:12px;letter-spacing:.5px}
+.toolbelt small{font-size:12px;color:#4f6650}
+#toolChoices button{font-size:12px}
+.place>span{font-size:12px}
+.outside-note{font-size:12px!important;background:#efe6cb;border-radius:10px;padding:8px 11px;color:#55534a!important}
+.settings-row small{font-size:12px;color:#5b6b58}
+.field-notes{border-top:1px solid #e1e5d7;padding:4px 0}
+.field-notes summary{cursor:pointer;font-size:13px;font-weight:800;min-height:44px;display:flex;align-items:center}
+.field-notes li{font-size:13px;line-height:1.6;color:#55675a;margin:0 0 6px}
+#backupNudge{position:absolute;top:170px;left:50%;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:8px;background:#fff9e8f2;border:1px solid #fff;border-radius:18px;padding:8px 8px 8px 16px;box-shadow:0 8px 30px #70572c22;font-size:13px;color:#203e35;max-width:94vw}
+#backupNudge button{min-height:44px;border-radius:14px;padding:0 14px;font-size:13px;font-weight:800}
+#backupNudgeExport{background:#294f3e;color:#fff}
+#backupNudgeClose{background:transparent;min-width:44px;font-size:20px!important}
+@media(max-width:700px){#objective strong{font-size:14px}
+#objectiveDetail{font-size:14px!important}
+#toast{font-size:14px}
+#panel p,.field-notes li{font-size:14px}
+.place p{font-size:12px}
+.place>span{font-size:12px;letter-spacing:1.2px}
+.counter{font-size:12px}
+#mapToggle{font-size:12px}
+.shelf-categories button,#dollTray button,#dollTray strong,.shelf-actions button,.doll-status,#pocketSummary,#toolChoices button,.toolbelt small{font-size:12px}
+#backupNudge{top:200px;font-size:12px;padding-left:12px}
+}
+@media(pointer:coarse){.shelf-actions button,.shelf-categories button,#dollTray button,#toolChoices button,#mapChoices button,#panel button,.interact{min-height:44px}
+.shelf-actions button,.shelf-categories button{min-width:44px}
+/* Small visible controls keep their look; an invisible margin brings the tap area to about 44 px. */
+.top-actions .icon-button,.topbar .pill{position:relative}
+.top-actions .icon-button::before,.topbar .pill::before{content:'';position:absolute;inset:-5px -3px}
+.world-label::before{content:'';position:absolute;inset:-9px -4px}
+.world-label.shelf-slot{min-width:40px}
+.world-label.edge-left::before{content:'← ';position:static;inset:auto}
+}
