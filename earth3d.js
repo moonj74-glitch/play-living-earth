@@ -1,10 +1,10 @@
-import {part,ball,box,cylinder,stick,ring,material,creature,explorer,tree,flower} from './creatures.js?v=0.8.2';
-import {routeTo} from './navigation.js?v=0.8.2';
-import {CATALOG,SHELVES,SLOTS_PER_WALL} from './collection.js?v=0.8.2';
-import {extraPlaces,buildExpansion} from './expansion.js?v=0.8.2';
-import {REGIONS,constrainPosition} from './regions.js?v=0.8.2';
-import {fieldPlaces,FieldWorkshop} from './workshop.js?v=0.8.2';
-import {biomePlaces} from './biomes.js?v=0.8.2';
+import {part,ball,box,cylinder,stick,ring,material,creature,explorer,tree,flower} from './creatures.js?v=0.8.3';
+import {routeTo} from './navigation.js?v=0.8.3';
+import {CATALOG,SHELVES,SLOTS_PER_WALL} from './collection.js?v=0.8.3';
+import {extraPlaces,buildExpansion} from './expansion.js?v=0.8.3';
+import {REGIONS,constrainPosition} from './regions.js?v=0.8.3';
+import {fieldPlaces,FieldWorkshop} from './workshop.js?v=0.8.3';
+import {biomePlaces} from './biomes.js?v=0.8.3';
 const T=window.THREE;
 export const places=[
  {id:'commons',name:'The Commons',number:'01',pos:[0,9],title:'Small acts.\nWild discoveries.',description:'Find a creature. Lend a hand.\nBring a little wonder home.'},
