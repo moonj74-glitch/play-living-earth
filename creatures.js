@@ -1,6 +1,7 @@
 const T=window.THREE;
 const mats=new Map(),geos=new Map();
-export function material(color,extra={}){const key=color+JSON.stringify(extra);if(!mats.has(key))mats.set(key,new T.MeshStandardMaterial({color,roughness:.85,...extra}));return mats.get(key);}
+// Plain colours (the usual case) key on the colour alone; only real extras are serialised.
+export function material(color,extra){const key=extra&&Object.keys(extra).length?color+JSON.stringify(extra):color;if(!mats.has(key))mats.set(key,new T.MeshStandardMaterial({color,roughness:.85,...(extra||{})}));return mats.get(key);}
 function geometry(kind){if(!geos.has(kind)){geos.set(kind,kind==='sphere'?new T.SphereGeometry(1,16,12):kind==='box'?new T.BoxGeometry(1,1,1):new T.CylinderGeometry(1,1,1,16));}return geos.get(kind);}
 export function part(parent,kind,color,pos=[0,0,0],scale=[1,1,1],extra={}){const m=new T.Mesh(geometry(kind),material(color,extra));m.position.set(...pos);m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 export function ball(parent,color,pos,scale){return part(parent,'sphere',color,pos,scale);}
@@ -68,7 +69,7 @@ export function explorer(){const root=new T.Group();const limbs=[];
  ball(root,'#e3a067',[0,.9,0],[.3,.42,.23]);ball(root,'#ebbb94',[0,1.5,0],[.3,.32,.28]);ball(root,'#6b5540',[0,1.58,.06],[.31,.29,.25]);ball(root,'#eac194',[0,1.48,-.16],[.265,.25,.14]);
  cylinder(root,'#e8bb70',[0,1.73,0],[.42,.065,.42]);cylinder(root,'#cf9e59',[0,1.85,.02],[.28,.23,.27]);cylinder(root,'#8a7853',[0,1.77,.02],[.285,.045,.275]);
  for(const s of [-1,1]){ball(root,'#493f31',[s*.1,1.51,-.286],[.022,.029,.015]);const arm=new T.Group();arm.position.set(s*.31,1.12,0);ball(arm,'#e3a067',[0,-.19,0],[.1,.25,.11]);ball(arm,'#e8b68c',[0,-.42,0],[.11,.1,.1]);root.add(arm);limbs.push(arm);const leg=new T.Group();leg.position.set(s*.14,.61,0);ball(leg,'#567d79',[0,-.2,0],[.115,.28,.125]);ball(leg,'#675548',[0,-.43,-.07],[.14,.11,.21]);root.add(leg);limbs.push(leg);}
- box(root,'#7c9d71',[0,1,.28],[.46,.48,.20]);ball(root,'#b8c397',[0,.9,.4],[.17,.14,.06]);root.userData.animate=(t,walking)=>{limbs.forEach((l,i)=>l.rotation.x=walking?Math.sin(t*10+(i%3)*Math.PI)*.45:Math.sin(t*1.8)*.025);root.position.y=walking?Math.abs(Math.sin(t*10))*.05:0;};return root;
+ box(root,'#7c9d71',[0,1,.28],[.46,.48,.20]);ball(root,'#b8c397',[0,.9,.4],[.17,.14,.06]);root.userData.animate=(t,walking,motion=1)=>{limbs.forEach((l,i)=>l.rotation.x=walking?Math.sin(t*10+(i%3)*Math.PI)*.45:motion?Math.sin(t*1.8)*.025:0);root.position.y=walking?Math.abs(Math.sin(t*10))*.05:0;};return root;
 }
 export function flower(parent,x,z,color='#e5a75d',size=1){const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(size);stick(g,[0,0,0],[0,.43,0],.025,'#6e9553');for(let i=0;i<5;i++){const a=i/5*Math.PI*2;ball(g,color,[Math.cos(a)*.13,.46,Math.sin(a)*.13],[.12,.045,.12]);}ball(g,'#f0d786',[0,.49,0],[.09,.035,.09]);ball(g,'#82a35a',[.08,.22,0],[.14,.025,.055]);parent.add(g);return g;}
 export function tree(parent,x,z,size=1,pine=false){const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(size);cylinder(g,'#a7845c',[0,1,0],[.17,2,.17]);if(pine){for(let i=0;i<3;i++){const cone=new T.Mesh(new T.ConeGeometry(1.2-i*.23,1.7,7),material(['#5c8162','#709873','#86aa7b'][i]));cone.position.y=1.5+i*.65;cone.castShadow=true;g.add(cone);}}else{for(const [xx,yy,zz,s] of [[0,2,0,1.2],[-.7,2.4,0,.95],[.65,2.3,.2,.95],[0,3,-.1,.9]])ball(g,['#74945c','#86a86d','#92b573','#a0bd7a'][Math.floor(yy*10)%4],[xx,yy,zz],[s,s*.9,s]);}parent.add(g);return g;}
